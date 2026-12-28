@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Budget Tracker | NUST SEECS BSCS 16-D</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Chart.js CDN for interactive charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: '#0D2B26',
+            emeraldPri: '#135D4C',
+            emeraldSec: '#1F7A63',
+            amberAcc: '#D98A1E',
+            offwhite: '#F4F7F5',
+            borderSub: '#DCE2DF',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #F4F7F5;
+      color: #0D2B26;
+    }
+    /* Custom scrollbar for ledger table */
+    .custom-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background-color: #B7CBC4;
+      border-radius: 9999px;
+    }
+    /* Smooth tab transitions */
+    .tab-panel {
+      display: none;
+      animation: fadeIn 0.25s ease-in-out;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Toast notification */
+    #toast {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+  <!-- Left Sidebar Navigation (Desktop) / Top Header (Mobile) -->
+  <aside class="bg-forest text-white w-full lg:w-72 flex-shrink-0 flex flex-col justify-between p-5 lg:p-6 shadow-xl z-20">
+    <div>
+      <!-- Brand Header -->
+      <div class="flex items-center gap-3 pb-5 border-b border-emeraldPri/60">
+        <div class="w-10 h-10 rounded-xl bg-amberAcc flex items-center justify-center text-forest font-extrabold text-lg shadow-md">
+          <i class="fa-solid fa-wallet"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-lg leading-tight tracking-tight">Budget Tracker</h1>
+          <p class="text-[11px] text-[#B7CBC4] uppercase tracking-wider font-medium">NUST SEECS • ICT Project</p>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="mt-6 flex flex-row lg:flex-col gap-2 overflow-x-auto pb-1 lg:pb-0">
+        <button data-tab="dashboard" class="nav-btn active flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all whitespace-nowrap bg-emeraldPri text-white shadow-sm">
+          <i class="fa-solid fa-chart-pie text-amberAcc w-4"></i>
+          <span>Dashboard &amp; Expenses</span>
+        </button>
+        <button data-tab="caps" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all whitespace-nowrap text-[#B7CBC4] hover:bg-emeraldPri/40 hover:text-white">
+          <i class="fa-solid fa-sliders text-amberAcc w-4"></i>
+          <span>Caps &amp; What-If</span>
+        </button>
+        <button data-tab="survey" class="nav-btn flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all whitespace-nowrap text-[#B7CBC4] hover:bg-emeraldPri/40 hover:text-white">
+          <i class="fa-solid fa-square-poll-vertical text-amberAcc w-4"></i>
+          <span>Survey Insights (35)</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Footer Metadata -->
+    <div class="hidden lg:block pt-5 mt-6 border-t border-emeraldPri/60 text-xs text-[#B7CBC4] space-y-2">
+      <div class="flex items-center gap-2 text-white font-semibold">
+        <i class="fa-solid fa-graduation-cap text-amberAcc"></i>
+        <span>BSCS 16 • Section D</span>
+      </div>
+      <p>Awaid <span class="text-amberAcc font-medium">(CMS: 587061)</span></p>
+      <p>Ali <span class="text-amberAcc font-medium">(CMS: 588729)</span></p>
+      <div class="pt-2">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emeraldPri/70 text-[10px] text-white font-medium">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Offline-Ready (localStorage)
+        </span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
+    <div class="max-w-6xl mx-auto">
+
+      <!-- ===================================================== -->
+      <!-- TAB 1: DASHBOARD & EXPENSES (WORKING PROTOTYPE)       -->
+      <!-- ===================================================== -->
+      <section id="tab-dashboard" class="tab-panel active space-y-6">
+        <!-- Top Header Row -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-extrabold text-forest tracking-tight">Student Budget Dashboard</h2>
+            <p class="text-sm text-gray-600 mt-0.5">Live prototype synced with your Google Sheets formulas &amp; categories.</p>
+          </div>
+          <!-- Toolbar Actions -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-load-sample" class="px-3.5 py-2 rounded-xl bg-white border border-borderSub text-xs font-semibold text-forest hover:bg-gray-50 transition shadow-sm flex items-center gap-1.5">
+              <i class="fa-solid fa-rotate text-emeraldSec"></i> Load Sample Data
+            </button>
+            <button id="btn-export-csv" class="px-3.5 py-2 rounded-xl bg-emeraldPri text-white text-xs font-semibold hover:bg-emeraldSec transition shadow-sm flex items-center gap-1.5">
+              <i class="fa-solid fa-file-csv"></i> Export CSV
+            </button>
+            <button id="btn-clear-all" class="px-3.5 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-semibold hover:bg-red-100 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-trash-can"></i> Clear All
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Summary Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <!-- Monthly Allowance (Editable) -->
+          <div class="bg-white rounded-2xl border border-borderSub p-4 shadow-sm">
+            <div class="flex items-center justify-between text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <span>Allowance</span>
+              <i class="fa-solid fa-pen text-amberAcc"></i>
+            </div>
+            <div class="mt-2 flex items-baseline gap-1">
+              <span class="text-xs font-semibold text-gray-400">PKR</span>
+              <input id="input-allowance" type="number" min="1" step="500" value="30000"
+                class="w-full text-xl font-extrabold text-forest bg-transparent border-b border-dashed border-borderSub focus:border-emeraldPri focus:outline-none">
+            </div>
+            <p class="text-[11px] text-gray-400 mt-1">Click amount to edit</p>
+          </div>
+
+          <!-- Total Spent -->
+          <div class="bg-white rounded-2xl border border-borderSub p-4 shadow-sm">
+            <div class="flex items-center justify-between text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <span>Total Spent</span>
+              <i class="fa-solid fa-arrow-trend-down text-emeraldSec"></i>
+            </div>
+            <p id="kpi-spent" class="mt-2 text-2xl font-extrabold text-forest">PKR 0</p>
+            <p class="text-[11px] text-gray-500 mt-1"><span id="kpi-count">0</span> expenses logged</p>
+          </div>
+
+          <!-- Remaining Balance -->
+          <div class="bg-white rounded-2xl border border-borderSub p-4 shadow-sm">
+            <div class="flex items-center justify-between text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <span>Remaining</span>
+              <i class="fa-solid fa-piggy-bank text-amberAcc"></i>
+            </div>
+            <p id="kpi-remaining" class="mt-2 text-2xl font-extrabold text-emeraldPri">PKR 0</p>
+            <p class="text-[11px] text-gray-500 mt-1">Available this month</p>
+          </div>
+
+          <!-- Percent Used & Status -->
+          <div class="bg-white rounded-2xl border border-borderSub p-4 shadow-sm">
+            <div class="flex items-center justify-between text-xs font-semibold text-gray-500 uppercase tracking-wider">
+              <span>Budget Used</span>
+              <span id="kpi-percent-text" class="text-forest font-bold">0%</span>
+            </div>
+            <div class="mt-2.5 h-2.5 w-full bg-gray-100 rounded-full overflow-hidden">
+              <div id="kpi-progress-bar" class="h-full rounded-full bg-emeraldPri transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <div class="mt-2.5">
+              <span id="kpi-status-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                <i class="fa-solid fa-circle-check"></i> On track
+              </span>
+            </div>
+          </div>
+
+          <!-- Daily Safe-to-Spend -->
+          <div class="bg-forest text-white rounded-2xl p-4 shadow-md">
+            <div class="flex items-center justify-between text-xs font-semibold text-[#B7CBC4] uppercase tracking-wider">
+              <span>Safe / Day</span>
+              <i class="fa-solid fa-calendar-day text-amberAcc"></i>
+            </div>
+            <p id="kpi-daily" class="mt-2 text-2xl font-extrabold text-white">PKR 0</p>
+            <p id="kpi-days-left" class="text-[11px] text-[#B7CBC4] mt-1">Based on days left</p>
+          </div>
+        </div>
+
+        <!-- Expense Entry Form + Charts Grid -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+          <!-- Add Expense Form Card -->
+          <div class="xl:col-span-4 bg-white rounded-2xl border border-borderSub p-5 shadow-sm">
+            <h3 class="font-bold text-base text-forest flex items-center gap-2 mb-4">
+              <i class="fa-solid fa-circle-plus text-amberAcc"></i> <span id="form-title">Log New Expense</span>
+            </h3>
+            <form id="expense-form" class="space-y-3.5">
+              <div>
+                <label for="exp-date" class="block text-xs font-semibold text-gray-600 mb-1">Date</label>
+                <input id="exp-date" type="date" required
+                  class="w-full px-3 py-2 rounded-xl border border-borderSub text-sm focus:ring-2 focus:ring-emeraldPri/20 focus:border-emeraldPri focus:outline-none">
+              </div>
+
+              <div>
+                <label for="exp-category" class="block text-xs font-semibold text-gray-600 mb-1">Category</label>
+                <select id="exp-category" required
+                  class="w-full px-3 py-2 rounded-xl border border-borderSub text-sm bg-white focus:ring-2 focus:ring-emeraldPri/20 focus:border-emeraldPri focus:outline-none">
+                  <option value="Food">Food</option>
+                  <option value="Transport">Transport</option>
+                  <option value="Rent and Bills">Rent and Bills</option>
+                  <option value="Shopping">Shopping</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="exp-desc" class="block text-xs font-semibold text-gray-600 mb-1">Description</label>
+                <input id="exp-desc" type="text" placeholder="e.g., Campus lunch, Careem ride..." required
+                  class="w-full px-3 py-2 rounded-xl border border-borderSub text-sm focus:ring-2 focus:ring-emeraldPri/20 focus:border-emeraldPri focus:outline-none">
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="exp-amount" class="block text-xs font-semibold text-gray-600 mb-1">Amount (PKR)</label>
+                  <input id="exp-amount" type="number" min="1" step="any" placeholder="500" required
+                    class="w-full px-3 py-2 rounded-xl border border-borderSub text-sm focus:ring-2 focus:ring-emeraldPri/20 focus:border-emeraldPri focus:outline-none">
+                </div>
+                <div>
+                  <label for="exp-method" class="block text-xs font-semibold text-gray-600 mb-1">Payment</label>
+                  <select id="exp-method" required
+                    class="w-full px-3 py-2 rounded-xl border border-borderSub text-sm bg-white focus:ring-2 focus:ring-emeraldPri/20 focus:border-emeraldPri focus:outline-none">
+                    <option value="Cash">Cash</option>
+                    <option value="JazzCash/EasyPaisa">JazzCash/EasyPaisa</option>
+                    <option value="SadaPay/NayaPay">SadaPay/NayaPay</option>
+                    <option value="Bank/Card">Bank/Card</option>
+                  </select>
+                </div>
+              </div>
+
+              <button type="submit"
+                class="w-full mt-2 py-2.5 rounded-xl bg-emeraldPri hover:bg-emeraldSec text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                <i id="submit-icon" class="fa-solid fa-plus"></i> <span id="submit-text">Add Expense</span>
+              </button>
+              <button type="button" id="btn-cancel-edit"
+                class="hidden w-full py-2 rounded-xl border border-borderSub text-gray-600 font-semibold text-xs hover:bg-gray-50 transition">
+                Cancel edit
+              </button>
+            </form>
+            <p id="form-error" class="hidden mt-2 text-xs text-red-600 font-medium"></p>
+          </div>
+
+          <!-- Charts Area -->
+          <div class="xl:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Donut Chart -->
+            <div class="bg-white rounded-2xl border border-borderSub p-5 shadow-sm flex flex-col">
+              <h3 class="font-bold text-base text-forest mb-1">Spending by Category</h3>
+              <p class="text-xs text-gray-500 mb-4">Live share of your total expenses</p>
+              <div class="relative flex-1 min-h-[240px] flex items-center justify-center">
+                <canvas id="chart-donut"></canvas>
+              </div>
+            </div>
+
+            <!-- Bar Chart: Category Totals -->
+            <div class="bg-white rounded-2xl border border-borderSub p-5 shadow-sm flex flex-col">
+              <h3 class="font-bold text-base text-forest mb-1">Category Breakdown (PKR)</h3>
+              <p class="text-xs text-gray-500 mb-4">Fixed vs. variable spending overview</p>
+              <div class="relative flex-1 min-h-[240px] flex items-center justify-center">
+                <canvas id="chart-bar"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Searchable & Filterable Expense Ledger -->
+        <div class="bg-white rounded-2xl border border-borderSub shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-borderSub flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-base text-forest">Expense Ledger</h3>
+              <p class="text-xs text-gray-500">Search or filter your entries below</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+                <input id="search-input" type="text" placeholder="Search description..."
+                  class="pl-8 pr-3 py-1.5 rounded-xl border border-borderSub text-xs focus:outline-none focus:border-emeraldPri">
+              </div>
+              <select id="filter-category"
+                class="px-3 py-1.5 rounded-xl border border-borderSub text-xs bg-white focus:outline-none focus:border-emeraldPri">
+                <option value="All">All Categories</option>
+                <option value="Food">Food</option>
+                <option value="Transport">Transport</option>
+                <option value="Rent and Bills">Rent and Bills</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto custom-scroll">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-offwhite text-[11px] font-bold text-gray-500 uppercase tracking-wider border-b border-borderSub">
+                  <th class="px-5 py-3">Date</th>
+                  <th class="px-5 py-3">Category</th>
+                  <th class="px-5 py-3">Description</th>
+                  <th class="px-5 py-3">Payment Method</th>
+                  <th class="px-5 py-3 text-right">Amount (PKR)</th>
+                  <th class="px-5 py-3 text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-body" class="divide-y divide-borderSub text-sm">
+                <!-- Populated dynamically by JS -->
+              </tbody>
+            </table>
+          </div>
+          <div id="empty-state" class="hidden py-10 text-center text-gray-400">
+            <i class="fa-solid fa-receipt text-3xl mb-2 opacity-50"></i>
+            <p class="text-sm font-medium">No expenses match your view.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 2: CATEGORY CAPS & WHAT-IF SIMULATOR              -->
+      <!-- ===================================================== -->
+      <section id="tab-caps" class="tab-panel space-y-6">
+        <div>
+          <h2 class="text-2xl font-extrabold text-forest tracking-tight">Category Caps &amp; What-If Simulator</h2>
+          <p class="text-sm text-gray-600 mt-0.5">Set monthly limits per category and test a purchase before spending.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Category Caps Card -->
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-borderSub p-6 shadow-sm space-y-5">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-base text-forest flex items-center gap-2">
+                <i class="fa-solid fa-gauge-high text-amberAcc"></i> Monthly Category Limits
+              </h3>
+              <span class="text-xs text-gray-500">Edit caps to adjust bars live</span>
+            </div>
+            <div id="caps-container" class="space-y-4">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+
+          <!-- What-If Purchase Simulator Card -->
+          <div class="lg:col-span-5 bg-forest text-white rounded-2xl p-6 shadow-xl flex flex-col justify-between">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amberAcc/20 text-amberAcc text-xs font-bold mb-3">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Smart Decision Helper
+              </span>
+              <h3 class="font-bold text-xl">What-If Purchase Simulator</h3>
+              <p class="text-xs text-[#B7CBC4] mt-1 mb-5">Preview how a hypothetical purchase affects your monthly budget before you buy.</p>
+
+              <div class="space-y-4">
+                <div>
+                  <label for="sim-category" class="block text-xs font-semibold text-[#B7CBC4] mb-1">Category</label>
+                  <select id="sim-category"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-emeraldPri/60 border border-emeraldSec text-white text-sm focus:outline-none focus:ring-2 focus:ring-amberAcc">
+                    <option value="Food">Food</option>
+                    <option value="Transport">Transport</option>
+                    <option value="Rent and Bills">Rent and Bills</option>
+                    <option value="Shopping">Shopping</option>
+                    <option value="Entertainment">Entertainment</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="sim-amount" class="block text-xs font-semibold text-[#B7CBC4] mb-1">Hypothetical Amount (PKR)</label>
+                  <input id="sim-amount" type="number" min="0" step="100" value="2500"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-emeraldPri/60 border border-emeraldSec text-white text-sm focus:outline-none focus:ring-2 focus:ring-amberAcc">
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Simulation Output -->
+            <div class="mt-6 pt-5 border-t border-emeraldPri/80 space-y-3">
+              <div class="flex justify-between items-center text-sm">
+                <span class="text-[#B7CBC4]">Projected Total Spent:</span>
+                <span id="sim-new-spent" class="font-bold text-white">PKR 0</span>
+              </div>
+              <div class="flex justify-between items-center text-sm">
+                <span class="text-[#B7CBC4]">Projected Remaining:</span>
+                <span id="sim-new-remaining" class="font-bold text-emerald-300">PKR 0</span>
+              </div>
+              <div class="flex justify-between items-center text-sm">
+                <span class="text-[#B7CBC4]">Projected Budget Used:</span>
+                <span id="sim-new-percent" class="font-extrabold text-amberAcc text-lg">0%</span>
+              </div>
+              <div class="pt-2">
+                <div id="sim-badge" class="w-full py-2.5 px-4 rounded-xl text-center text-xs font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+                  Safe to buy — still On Track
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 3: SURVEY INSIGHTS (35 RESPONSES)                 -->
+      <!-- ===================================================== -->
+      <section id="tab-survey" class="tab-panel space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h2 class="text-2xl font-extrabold text-forest tracking-tight">Student Survey Insights</h2>
+            <p class="text-sm text-gray-600 mt-0.5">Primary data collected via Google Forms from university students (n = 35).</p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-borderSub text-xs font-semibold text-forest">
+            <i class="fa-solid fa-shield-halved text-amberAcc"></i> Anonymized Academic Data
+          </span>
+        </div>
+
+        <!-- Top Highlight Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl border border-borderSub p-5 shadow-sm">
+            <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Track Regularly</p>
+            <p class="text-4xl font-extrabold text-emeraldPri mt-2">28.6%</p>
+            <p class="text-xs text-gray-600 mt-1">Only ~1 in 4 students tracks consistently (n = 35).</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-borderSub p-5 shadow-sm">
+            <p class="text-xs font-bold text-gray-500 uppercase tracking-wider">Run Out Often / Always</p>
+            <p class="text-4xl font-extrabold text-amberAcc mt-2">48.4%</p>
+            <p class="text-xs text-gray-600 mt-1">Almost half run short before month-end (n = 33).</p>
+          </div>
+          <div class="bg-forest text-white rounded-2xl p-5 shadow-md">
+            <p class="text-xs font-bold text-[#B7CBC4] uppercase tracking-wider">Open to a Tracker</p>
+            <p class="text-4xl font-extrabold text-amberAcc mt-2">85.8%</p>
+            <p class="text-xs text-[#B7CBC4] mt-1">Answered Yes (42.9%) or Maybe (42.9%) (n = 35).</p>
+          </div>
+        </div>
+
+        <!-- Survey Charts Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Chart 1 -->
+          <div class="bg-white rounded-2xl border border-borderSub p-5 shadow-sm">
+            <h3 class="font-bold text-sm text-forest mb-1">1. Do you track your spending? (n = 35)</h3>
+            <p class="text-xs text-gray-500 mb-3">Regular vs. occasional vs. no tracking</p>
+            <div class="h-52">
+              <canvas id="survey-chart-1"></canvas>
+            </div>
+          </div>
+
+          <!-- Chart 2 -->
+          <div class="bg-white rounded-2xl border border-borderSub p-5 shadow-sm">
+            <h3 class="font-bold text-sm text-forest mb-1">2. Money finishes before month ends? (n = 33)</h3>
+            <p class="text-xs text-gray-500 mb-3">72.7% face shortages at least sometimes</p>
+            <div class="h-52">
+              <canvas id="survey-chart-2"></canvas>
+            </div>
+          </div>
+
+          <!-- Chart 3 -->
+          <div class="bg-white rounded-2xl border border-borderSub p-5 shadow-sm">
+            <h3 class="font-bold text-sm text-forest mb-1">3. How do you track now? (n = 33)</h3>
+            <p class="text-xs text-gray-500 mb-3">Only 15.2% currently use spreadsheets</p>
+            <div class="h-52">
+              <canvas id="survey-chart-3"></canvas>
+            </div>
+          </div>
+
+          <!-- Chart 4 -->
+          <div class="bg-white rounded-2xl border border-borderSub p-5 shadow-sm">
+            <h3 class="font-bold text-sm text-forest mb-1">4. Would a simple tracker help? (n = 35)</h3>
+            <p class="text-xs text-gray-500 mb-3">Strong demand for a lightweight ICT tool</p>
+            <div class="h-52">
+              <canvas id="survey-chart-4"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ethics & Privacy Note -->
+        <div class="bg-white rounded-2xl border border-borderSub p-5 shadow-sm flex flex-col sm:flex-row gap-4 items-start">
+          <div class="w-10 h-10 rounded-xl bg-amberAcc/15 text-amberAcc flex items-center justify-center flex-shrink-0">
+            <i class="fa-solid fa-user-shield text-lg"></i>
+          </div>
+          <div class="text-xs text-gray-600 leading-relaxed space-y-1">
+            <h4 class="font-bold text-sm text-forest">Ethics, Privacy &amp; Data Note</h4>
+            <p>All survey responses were collected anonymously with a consent notice at the top of the Google Form—no names, emails, or personal identifiers were recorded. Data is used strictly for the Applications of ICT (BSCS 16, Section D) academic project at NUST SEECS. All expense entries pre-loaded in the prototype ledger are explicitly labelled as <strong>sample demonstration data</strong>.</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 bg-forest text-white px-4 py-3 rounded-xl shadow-xl border border-emeraldSec text-xs font-semibold flex items-center gap-2 opacity-0 pointer-events-none translate-y-3">
+    <i class="fa-solid fa-circle-check text-amberAcc"></i>
+    <span id="toast-msg">Action completed</span>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. CONSTANTS, KEYS & EXACT 12 SAMPLE EXPENSES
+    // =========================================================
+    const STORAGE_KEY_EXPENSES = 'nust_budget_expenses_v2';
+    const STORAGE_KEY_ALLOWANCE = 'nust_budget_allowance_v2';
+    const STORAGE_KEY_CAPS = 'nust_budget_caps_v2';
+
+    const CATEGORIES = [
+      'Food',
+      'Transport',
+      'Rent and Bills',
+      'Shopping',
+      'Entertainment',
+      'Other'
+    ];
+
+    const CATEGORY_COLORS = {
+      'Food': '#135D4C',
+      'Transport': '#5C9184',
+      'Rent and Bills': '#0D2B26',
+      'Shopping': '#1F7A63',
+      'Entertainment': '#D98A1E',
+      'Other': '#9CAFA9'
+    };
+
+    const CATEGORY_PILLS = {
+      'Food': 'bg-emerald-100 text-emerald-900',
+      'Transport': 'bg-teal-100 text-teal-900',
+      'Rent and Bills': 'bg-slate-200 text-slate-900',
+      'Shopping': 'bg-green-100 text-green-900',
+      'Entertainment': 'bg-amber-100 text-amber-900',
+      'Other': 'bg-gray-100 text-gray-800'
+    };
+
+    const DEFAULT_CAPS = {
+      'Food': 10000,
+      'Transport': 4000,
+      'Rent and Bills': 6000,
+      'Shopping': 5000,
+      'Entertainment': 3000,
+      'Other': 2000
+    };
+
+    const SAMPLE_EXPENSES = [
+      { id: 1,  date: '2026-12-01', category: 'Food',           description: 'Lunch',            amount: 600,  method: 'Cash' },
+      { id: 2,  date: '2026-12-02', category: 'Transport',      description: 'Careem to campus', amount: 450,  method: 'JazzCash/EasyPaisa' },
+      { id: 3,  date: '2026-12-03', category: 'Shopping',       description: 'Headphones',       amount: 2500, method: 'Bank/Card' },
+      { id: 4,  date: '2026-12-04', category: 'Food',           description: 'Dinner',           amount: 700,  method: 'SadaPay/NayaPay' },
+      { id: 5,  date: '2026-12-05', category: 'Entertainment',  description: 'Movie',            amount: 1200, method: 'SadaPay/NayaPay' },
+      { id: 6,  date: '2026-12-06', category: 'Rent and Bills', description: 'Internet bill',    amount: 1500, method: 'Bank/Card' },
+      { id: 7,  date: '2026-12-07', category: 'Food',           description: 'Groceries',        amount: 1800, method: 'Cash' },
+      { id: 8,  date: '2026-12-08', category: 'Transport',      description: 'Bus fare',         amount: 300,  method: 'Cash' },
+      { id: 9,  date: '2026-12-09', category: 'Other',          description: 'Stationery',       amount: 400,  method: 'Cash' },
+      { id: 10, date: '2026-12-10', category: 'Entertainment',  description: 'Games',            amount: 800,  method: 'SadaPay/NayaPay' },
+      { id: 11, date: '2026-12-11', category: 'Food',           description: 'Breakfast',        amount: 350,  method: 'Cash' },
+      { id: 12, date: '2026-12-12', category: 'Shopping',       description: 'T-shirt',          amount: 1600, method: 'JazzCash/EasyPaisa' }
+    ];
+
+    // App State
+    let expenses = [];
+    let allowance = 30000;
+    let caps = { ...DEFAULT_CAPS };
+
+    // Chart instances
+    let donutChart = null;
+    let barChart = null;
+    let surveyChartsRendered = false;
+
+    // =========================================================
+    // 2. INITIALIZATION & STORAGE HELPERS
+    // =========================================================
+    function loadState() {
+      try {
+        const savedAllowance = localStorage.getItem(STORAGE_KEY_ALLOWANCE);
+        allowance = savedAllowance ? Math.max(1, Number(savedAllowance)) : 30000;
+
+        const savedCaps = localStorage.getItem(STORAGE_KEY_CAPS);
+        caps = savedCaps ? { ...DEFAULT_CAPS, ...JSON.parse(savedCaps) } : { ...DEFAULT_CAPS };
+
+        const savedExpenses = localStorage.getItem(STORAGE_KEY_EXPENSES);
+        expenses = savedExpenses ? JSON.parse(savedExpenses) : [];
+      } catch (err) {
+        console.error('Storage load error:', err);
+        expenses = [];
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY_EXPENSES, JSON.stringify(expenses));
+        localStorage.setItem(STORAGE_KEY_ALLOWANCE, String(allowance));
+        localStorage.setItem(STORAGE_KEY_CAPS, JSON.stringify(caps));
+      } catch (err) {
+        console.error('Storage save error:', err);
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-3');
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-3');
+      }, 2400);
+    }
+
+    function formatPKR(val) {
+      return 'PKR ' + Math.round(val).toLocaleString('en-PK');
+    }
+
+    // =========================================================
+    // 3. RENDER FUNCTIONS (KPIs, LEDGER, CHARTS, CAPS, SIM)
+    // =========================================================
+    function getCategoryTotals() {
+      const totals = {};
+      CATEGORIES.forEach(c => totals[c] = 0);
+      expenses.forEach(e => {
+        if (totals[e.category] !== undefined) {
+          totals[e.category] += Number(e.amount);
+        } else {
+          totals['Other'] += Number(e.amount);
+        }
+      });
+      return totals;
+    }
+
+    function renderKPIs() {
+      const totalSpent = expenses.reduce((sum, e) => sum + Number(e.amount), 0);
+      const remaining = allowance - totalSpent;
+      const pct = allowance > 0 ? (totalSpent / allowance) * 100 : 0;
+
+      // Days left in current month (at least 1 to avoid divide-by-zero)
+      const now = new Date();
+      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
+      const dailySafe = remaining > 0 ? remaining / daysLeft : 0;
+
+      const allowanceBox = document.getElementById('input-allowance');
+      if (document.activeElement !== allowanceBox) allowanceBox.value = allowance;
+      document.getElementById('kpi-spent').textContent = formatPKR(totalSpent);
+      document.getElementById('kpi-count').textContent = expenses.length;
+
+      const remEl = document.getElementById('kpi-remaining');
+      remEl.textContent = formatPKR(remaining);
+      remEl.className = 'mt-2 text-2xl font-extrabold ' + (remaining < 0 ? 'text-red-600' : 'text-emeraldPri');
+
+      document.getElementById('kpi-percent-text').textContent = pct.toFixed(1) + '%';
+
+      const bar = document.getElementById('kpi-progress-bar');
+      bar.style.width = Math.min(100, pct) + '%';
+
+      const badge = document.getElementById('kpi-status-badge');
+      if (pct > 100) {
+        bar.className = 'h-full rounded-full bg-red-600 transition-all duration-300';
+        badge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-800';
+        badge.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Over budget!';
+      } else if (pct >= 80) {
+        bar.className = 'h-full rounded-full bg-amberAcc transition-all duration-300';
+        badge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+        badge.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Warning: 80% used';
+      } else {
+        bar.className = 'h-full rounded-full bg-emeraldPri transition-all duration-300';
+        badge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+        badge.innerHTML = '<i class="fa-solid fa-circle-check"></i> On track';
+      }
+
+      document.getElementById('kpi-daily').textContent = formatPKR(dailySafe);
+      document.getElementById('kpi-days-left').textContent = `${daysLeft} day${daysLeft === 1 ? '' : 's'} left in month`;
+    }
+
+    function renderLedger() {
+      const tbody = document.getElementById('ledger-body');
+      const emptyState = document.getElementById('empty-state');
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+      const catFilter = document.getElementById('filter-category').value;
+
+      const filtered = expenses
+        .filter(e => {
+          const matchesCat = catFilter === 'All' || e.category === catFilter;
+          const matchesQuery = e.description.toLowerCase().includes(query) || e.method.toLowerCase().includes(query);
+          return matchesCat && matchesQuery;
+        })
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      tbody.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyState.querySelector('p').textContent = expenses.length === 0
+          ? 'No expenses yet. Add your first expense using the form.'
+          : 'No expenses match your view.';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      filtered.forEach(exp => {
+        const pillClass = CATEGORY_PILLS[exp.category] || 'bg-gray-100 text-gray-800';
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-offwhite/70 transition';
+        tr.innerHTML = `
+          <td class="px-5 py-3 text-gray-600 whitespace-nowrap font-medium text-xs">${exp.date}</td>
+          <td class="px-5 py-3 whitespace-nowrap">
+            <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${pillClass}">${exp.category}</span>
+          </td>
+          <td class="px-5 py-3 font-medium text-forest">${escapeHtml(exp.description)}</td>
+          <td class="px-5 py-3 text-xs text-gray-500 whitespace-nowrap">${escapeHtml(exp.method)}</td>
+          <td class="px-5 py-3 text-right font-bold text-forest whitespace-nowrap">${Number(exp.amount).toLocaleString('en-PK')}</td>
+          <td class="px-5 py-3 text-center">
+            <button onclick="editExpense(${exp.id})" title="Edit expense"
+              class="text-gray-400 hover:text-emeraldPri transition p-1 mr-1">
+              <i class="fa-solid fa-pen text-xs"></i>
+            </button>
+            <button onclick="deleteExpense(${exp.id})" title="Delete expense"
+              class="text-gray-400 hover:text-red-600 transition p-1">
+              <i class="fa-solid fa-trash-can text-xs"></i>
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function renderCharts() {
+      if (typeof Chart === 'undefined') return;
+      const totals = getCategoryTotals();
+      const dataValues = CATEGORIES.map(c => totals[c]);
+      const bgColors = CATEGORIES.map(c => CATEGORY_COLORS[c]);
+
+      // Donut Chart
+      const donutCtx = document.getElementById('chart-donut').getContext('2d');
+      if (donutChart) donutChart.destroy();
+      const hasData = dataValues.some(v => v > 0);
+      donutChart = new Chart(donutCtx, {
+        type: 'doughnut',
+        data: {
+          labels: hasData ? CATEGORIES : ['No expenses yet'],
+          datasets: [{
+            data: hasData ? dataValues : [1],
+            backgroundColor: hasData ? bgColors : ['#E3EAE7'],
+            borderColor: '#FFFFFF',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '58%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 10, font: { size: 11, family: 'Inter' }, color: '#0D2B26' }
+            }
+          }
+        }
+      });
+
+      // Bar Chart
+      const barCtx = document.getElementById('chart-bar').getContext('2d');
+      if (barChart) barChart.destroy();
+      barChart = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels: CATEGORIES.map(c => c === 'Rent and Bills' ? 'Rent/Bills' : c),
+          datasets: [{
+            label: 'Spent (PKR)',
+            data: dataValues,
+            backgroundColor: bgColors,
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              grid: { color: '#EEF2F0' },
+              ticks: { font: { size: 11 } }
+            },
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 10 } }
+            }
+          }
+        }
+      });
+    }
+
+    function renderCaps() {
+      const container = document.getElementById('caps-container');
+      const totals = getCategoryTotals();
+      container.innerHTML = '';
+
+      CATEGORIES.forEach(cat => {
+        const spent = totals[cat] || 0;
+        const limit = Math.max(1, Number(caps[cat]) || 1000);
+        const pct = (spent / limit) * 100;
+
+        let barColor = 'bg-emeraldPri';
+        let statusText = 'Healthy';
+        let textClass = 'text-emeraldPri';
+
+        if (pct > 100) {
+          barColor = 'bg-red-600';
+          statusText = 'Over Cap!';
+          textClass = 'text-red-600';
+        } else if (pct >= 80) {
+          barColor = 'bg-amberAcc';
+          statusText = 'Near Limit';
+          textClass = 'text-amberAcc';
+        }
+
+        const row = document.createElement('div');
+        row.className = 'p-3.5 rounded-xl bg-offwhite border border-borderSub space-y-2';
+        row.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full" style="background:${CATEGORY_COLORS[cat]}"></span>
+              <span class="font-bold text-sm text-forest">${cat}</span>
+              <span class="text-[11px] font-semibold ${textClass}">(${statusText})</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-gray-600 font-medium">${formatPKR(spent)} /</span>
+              <input type="number" min="100" step="500" value="${limit}" data-cat="${cat}"
+                class="cap-input w-24 px-2 py-1 rounded-lg border border-borderSub bg-white text-right font-bold text-forest focus:outline-none focus:border-emeraldPri">
+            </div>
+          </div>
+          <div class="h-2.5 w-full bg-white rounded-full overflow-hidden border border-borderSub/60">
+            <div class="h-full rounded-full ${barColor} transition-all duration-300" style="width:${Math.min(100, pct)}%"></div>
+          </div>
+          <div class="flex justify-between text-[11px] text-gray-500">
+            <span>${pct.toFixed(1)}% of cap used</span>
+            <span>${limit - spent >= 0 ? formatPKR(limit - spent) + ' left' : formatPKR(spent - limit) + ' over'}</span>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+
+      // Attach listeners for cap edits
+      document.querySelectorAll('.cap-input').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const cat = e.target.getAttribute('data-cat');
+          const val = Math.max(100, Number(e.target.value) || 100);
+          caps[cat] = val;
+          saveState();
+          renderCaps();
+          showToast(`Updated ${cat} cap to ${formatPKR(val)}`);
+        });
+      });
+    }
+
+    function renderSimulator() {
+      const simAmount = Math.max(0, Number(document.getElementById('sim-amount').value) || 0);
+      const totalSpent = expenses.reduce((sum, e) => sum + Number(e.amount), 0);
+      const newSpent = totalSpent + simAmount;
+      const newRem = allowance - newSpent;
+      const newPct = allowance > 0 ? (newSpent / allowance) * 100 : 0;
+
+      document.getElementById('sim-new-spent').textContent = formatPKR(newSpent);
+      const remEl = document.getElementById('sim-new-remaining');
+      remEl.textContent = formatPKR(newRem);
+      remEl.className = 'font-bold ' + (newRem < 0 ? 'text-red-400' : 'text-emerald-300');
+      document.getElementById('sim-new-percent').textContent = newPct.toFixed(1) + '%';
+
+      const badge = document.getElementById('sim-badge');
+      if (newPct > 100) {
+        badge.className = 'w-full py-2.5 px-4 rounded-xl text-center text-xs font-bold bg-red-500/20 text-red-200 border border-red-400/40';
+        badge.textContent = 'Caution: This pushes you OVER BUDGET!';
+      } else if (newPct >= 80) {
+        badge.className = 'w-full py-2.5 px-4 rounded-xl text-center text-xs font-bold bg-amberAcc/25 text-amber-200 border border-amberAcc/50';
+        badge.textContent = 'Heads up: You will hit Warning zone (≥80%)';
+      } else {
+        badge.className = 'w-full py-2.5 px-4 rounded-xl text-center text-xs font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30';
+        badge.textContent = 'Safe to buy — still On Track';
+      }
+    }
+
+    function renderSurveyCharts() {
+      if (surveyChartsRendered || typeof Chart === 'undefined') return;
+      surveyChartsRendered = true;
+
+      // Survey Chart 1
+      new Chart(document.getElementById('survey-chart-1').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: ['Sometimes', 'Yes, regularly', 'No'],
+          datasets: [{
+            data: [51.4, 28.6, 20.0],
+            backgroundColor: ['#D98A1E', '#135D4C', '#9C423B'],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, max: 60, ticks: { callback: v => v + '%' } } }
+        }
+      });
+
+      // Survey Chart 2
+      new Chart(document.getElementById('survey-chart-2').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: ['Never', 'Sometimes', 'Often', 'Almost always'],
+          datasets: [{
+            data: [27.3, 24.2, 24.2, 24.2],
+            backgroundColor: ['#135D4C', '#5C9184', '#D98A1E', '#9C423B'],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, max: 40, ticks: { callback: v => v + '%' } } }
+        }
+      });
+
+      // Survey Chart 3
+      new Chart(document.getElementById('survey-chart-3').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: ['Notes app', 'Banking app', 'Memory', 'Spreadsheet', 'Do not track'],
+          datasets: [{
+            data: [27.3, 24.2, 18.2, 15.2, 15.2],
+            backgroundColor: ['#135D4C', '#1F7A63', '#5C9184', '#D98A1E', '#9CAFA9'],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, max: 35, ticks: { callback: v => v + '%' } } }
+        }
+      });
+
+      // Survey Chart 4
+      new Chart(document.getElementById('survey-chart-4').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Yes (42.9%)', 'Maybe (42.9%)', 'No (14.3%)'],
+          datasets: [{
+            data: [42.9, 42.9, 14.3],
+            backgroundColor: ['#135D4C', '#D98A1E', '#9CAFA9'],
+            borderColor: '#FFFFFF',
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '55%',
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }
+        }
+      });
+    }
+
+    function refreshAll() {
+      [renderKPIs, renderLedger, renderCharts, renderCaps, renderSimulator].forEach(fn => {
+        try { fn(); } catch (err) { console.error(fn.name + ' failed:', err); }
+      });
+    }
+
+    // =========================================================
+    // 4. EVENT HANDLERS & CSV EXPORT
+    // =========================================================
+    let editingId = null;
+
+    function stopEditing() {
+      editingId = null;
+      document.getElementById('expense-form').reset();
+      document.getElementById('exp-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('form-title').textContent = 'Log New Expense';
+      document.getElementById('submit-text').textContent = 'Add Expense';
+      document.getElementById('submit-icon').className = 'fa-solid fa-plus';
+      document.getElementById('btn-cancel-edit').classList.add('hidden');
+    }
+
+    window.editExpense = function(id) {
+      const item = expenses.find(x => x.id === id);
+      if (!item) return;
+      editingId = id;
+      document.getElementById('exp-date').value = item.date;
+      document.getElementById('exp-category').value = item.category;
+      document.getElementById('exp-desc').value = item.description;
+      document.getElementById('exp-amount').value = item.amount;
+      document.getElementById('exp-method').value = item.method;
+      document.getElementById('form-title').textContent = 'Edit Expense';
+      document.getElementById('submit-text').textContent = 'Update Expense';
+      document.getElementById('submit-icon').className = 'fa-solid fa-check';
+      document.getElementById('btn-cancel-edit').classList.remove('hidden');
+      document.getElementById('expense-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    window.deleteExpense = function(id) {
+      if (editingId === id) stopEditing();
+      expenses = expenses.filter(e => e.id !== id);
+      saveState();
+      refreshAll();
+      showToast('Expense removed');
+    };
+
+    document.getElementById('expense-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('form-error');
+      const date = document.getElementById('exp-date').value;
+      const category = document.getElementById('exp-category').value;
+      const description = document.getElementById('exp-desc').value.trim();
+      const amount = Number(document.getElementById('exp-amount').value);
+      const method = document.getElementById('exp-method').value;
+
+      if (!description || isNaN(amount) || amount <= 0) {
+        errEl.textContent = 'Please enter a valid description and positive amount.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+
+      if (editingId !== null) {
+        const item = expenses.find(x => x.id === editingId);
+        if (item) {
+          item.date = date || item.date;
+          item.category = category;
+          item.description = description;
+          item.amount = amount;
+          item.method = method;
+        }
+        stopEditing();
+        saveState();
+        refreshAll();
+        showToast(`Updated ${description} (${formatPKR(amount)})`);
+        return;
+      }
+
+      expenses.push({
+        id: Date.now(),
+        date: date || new Date().toISOString().split('T')[0],
+        category,
+        description,
+        amount,
+        method
+      });
+
+      saveState();
+      refreshAll();
+      document.getElementById('exp-desc').value = '';
+      document.getElementById('exp-amount').value = '';
+      showToast(`Added ${description} (${formatPKR(amount)})`);
+    });
+
+    document.getElementById('btn-cancel-edit').addEventListener('click', stopEditing);
+
+    document.getElementById('input-allowance').addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      if (!isNaN(val) && val > 0) {
+        allowance = val;
+        saveState();
+        renderKPIs();
+        renderSimulator();
+      }
+    });
+    document.getElementById('input-allowance').addEventListener('change', (e) => {
+      const val = Number(e.target.value);
+      if (!isNaN(val) && val > 0) showToast(`Monthly allowance set to ${formatPKR(val)}`);
+    });
+
+    document.getElementById('search-input').addEventListener('input', renderLedger);
+    document.getElementById('filter-category').addEventListener('change', renderLedger);
+    document.getElementById('sim-amount').addEventListener('input', renderSimulator);
+    document.getElementById('sim-category').addEventListener('change', renderSimulator);
+
+    document.getElementById('btn-load-sample').addEventListener('click', () => {
+      stopEditing();
+      expenses = SAMPLE_EXPENSES.map(e => ({ ...e }));
+      allowance = 30000;
+      caps = { ...DEFAULT_CAPS };
+      saveState();
+      refreshAll();
+      showToast('Loaded 12 Excel sample expenses');
+    });
+
+    document.getElementById('btn-clear-all').addEventListener('click', () => {
+      if (expenses.length && !confirm('Delete all expenses?')) return;
+      stopEditing();
+      expenses = [];
+      saveState();
+      refreshAll();
+      showToast('All expenses cleared');
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      const header = ['Date', 'Category', 'Description', 'Payment Method', 'Amount (PKR)'];
+      const rows = expenses.map(e => [
+        e.date,
+        `"${e.category}"`,
+        `"${String(e.description).replace(/"/g, '""')}"`,
+        `"${e.method}"`,
+        e.amount
+      ]);
+      const csv = [header.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Student_Budget_Tracker_Export.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV exported for Excel/Sheets');
+    });
+
+    // Tab Switching Logic
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          b.classList.remove('active', 'bg-emeraldPri', 'text-white', 'shadow-sm');
+          b.classList.add('text-[#B7CBC4]');
+        });
+        btn.classList.add('active', 'bg-emeraldPri', 'text-white', 'shadow-sm');
+        btn.classList.remove('text-[#B7CBC4]');
+
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.getElementById('tab-' + target).classList.add('active');
+
+        if (target === 'survey') {
+          setTimeout(renderSurveyCharts, 50);
+        }
+      });
+    });
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('exp-date').value = new Date().toISOString().split('T')[0];
+      loadState();
+      refreshAll();
+    });
+  </script>
+</body>
+</html>
